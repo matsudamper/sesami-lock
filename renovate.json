@@ -11,12 +11,6 @@
       "automerge": true
     },
     {
-      "matchPackageNames": [
-        "com.android.application:com.android.application.gradle.plugin"
-      ],
-      "automerge": true
-    },
-    {
       "matchManagers": [
         "github-actions"
       ],
@@ -33,6 +27,16 @@
         "/^actions\\//"
       ],
       "automerge": true
+    },
+    {
+      "matchPackageNames": [
+        "agp",
+        "com.android.application",
+        "com.android.application:com.android.application.gradle.plugin",
+        "com.android.library",
+        "com.android.library:com.android.library.gradle.plugin"
+      ],
+      "enabled": false
     }
   ]
 }
