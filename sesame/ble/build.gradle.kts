@@ -4,7 +4,8 @@ plugins {
 
 android {
     namespace = "net.matsudamper.sesamilock.sesame.ble"
-    compileSdk = 37
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdkMinor = libs.versions.androidCompileSdkMinor.get().toInt()
     defaultConfig {
         minSdk = 28
     }
