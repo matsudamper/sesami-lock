@@ -81,7 +81,7 @@ class LockWidgetSnapshotTest {
     private class LockState(val name: String, val statusLabel: String, val icon: LockWidgetIcon)
 
     private companion object {
-        val BaseDeviceConfig = DeviceConfig.PIXEL_5
+        val BaseDeviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ja")
         val CompactSize = DpSize(70.dp, 70.dp)
         val WideSize = DpSize(180.dp, 56.dp)
         val WideTallSize = DpSize(180.dp, 90.dp)
