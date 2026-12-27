@@ -6,7 +6,8 @@ val upstreamSdkDir = layout.projectDirectory.dir("upstream/sesameSdk")
 
 android {
     namespace = "co.candyhouse.sesame"
-    compileSdk = 37
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdkMinor = libs.versions.androidCompileSdkMinor.get().toInt()
     defaultConfig {
         minSdk = 28
         consumerProguardFiles(upstreamSdkDir.file("consumer-rules.pro"))
