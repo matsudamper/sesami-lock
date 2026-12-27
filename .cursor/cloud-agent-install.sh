@@ -44,7 +44,7 @@ export ANDROID_SDK_ROOT="$SDK_ROOT"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 "$SDK_ROOT/cmdline-tools/latest/bin/android" --sdk="$SDK_ROOT" sdk install --canary \
-  "platforms/android-37.0" \
+  "platforms/android-37.2" \
   "build-tools/36.0.0" \
   "build-tools/37.0.0" \
   "platform-tools"
