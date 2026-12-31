@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CMDLINE_TOOLS_REVISION="16111833"
+CMDLINE_TOOLS_REVISION="17093898"
 BUILD_TOOLS_VERSION="36.0.0"
 COMPILE_SDK_FILE="gradle/libs.versions.toml"
 
