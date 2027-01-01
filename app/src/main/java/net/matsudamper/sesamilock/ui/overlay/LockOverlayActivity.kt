@@ -38,6 +38,7 @@ internal class LockOverlayActivity : ComponentActivity() {
                         blePermissions = blePermissions,
                         editLockSelection = graph.editLockSelection,
                         widgetController = graph.widgetController,
+                        commandFollowUpScheduler = graph.commandFollowUpScheduler,
                         focusedLockId = lockId,
                     )
                 }

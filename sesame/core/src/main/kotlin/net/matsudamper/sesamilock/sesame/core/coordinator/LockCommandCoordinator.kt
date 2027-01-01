@@ -186,13 +186,9 @@ public class LockCommandCoordinator(
         sentConnectionGeneration: Long,
     ): Boolean {
         val lockId = request.target.lockId
-        val expectedStates = when (request.intent) {
-            LockIntent.LOCK -> setOf(MechanicalState.LOCKED)
-            LockIntent.UNLOCK -> setOf(MechanicalState.UNLOCKED_VERIFIED, MechanicalState.OUT_OF_LOCK_RANGE)
-        }
         val snapshots = transport.snapshot(lockId)
         val matches = { snapshot: LockSnapshot ->
-            isExpectedState(snapshot, expectedStates, sentAtElapsedMillis, sentConnectionGeneration)
+            isExpectedState(snapshot, request.intent.expectedStates, sentAtElapsedMillis, sentConnectionGeneration)
         }
         return withTimeoutOrNull(config.verificationTimeout) {
             coroutineScope {

@@ -3,10 +3,12 @@ package net.matsudamper.sesamilock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -30,17 +32,28 @@ internal class LockWidgetSync(
     private val transports: Map<LockRoute, LockTransport>,
     private val coordinator: LockCommandCoordinator,
 ) {
+    private val appliedContents = MutableStateFlow<Map<String, LockWidgetContent>?>(null)
+
     @OptIn(ExperimentalCoroutinesApi::class)
+    private val latestContents: Flow<Map<String, LockWidgetContent>> = repository.state.flatMapLatest { state ->
+        when (state) {
+            LockRepositoryState.Loading -> emptyFlow()
+            LockRepositoryState.Unrecoverable -> flowOf(mapOf())
+            is LockRepositoryState.Loaded -> widgetContents(state.locks)
+        }
+    }.distinctUntilChanged()
+
     fun start(scope: CoroutineScope) {
         scope.launch {
-            repository.state.flatMapLatest { state ->
-                when (state) {
-                    LockRepositoryState.Loading -> emptyFlow()
-                    LockRepositoryState.Unrecoverable -> flowOf(mapOf())
-                    is LockRepositoryState.Loaded -> widgetContents(state.locks)
-                }
-            }.distinctUntilChanged().collectLatest(controller::updateAll)
+            latestContents.collectLatest { contents ->
+                controller.updateAll(contents)
+                appliedContents.value = contents
+            }
         }
+    }
+
+    suspend fun awaitLatestApplied() {
+        combine(latestContents, appliedContents) { latest, applied -> latest == applied }.first { it }
     }
 
     private fun widgetContents(locks: List<RegisteredLock>): Flow<Map<String, LockWidgetContent>> = if (locks.isEmpty()) {

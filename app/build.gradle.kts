@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidxLifecycleViewmodelCompose)
     implementation(libs.androidxLifecycleRuntimeCompose)
     implementation(libs.kotlinxCoroutinesAndroid)
+    implementation(libs.workRuntime)
     implementation(libs.zxingCore)
     implementation(libs.cameraCamera2)
     implementation(libs.cameraLifecycle)
