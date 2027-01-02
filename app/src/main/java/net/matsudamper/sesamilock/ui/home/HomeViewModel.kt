@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import com.google.zxing.WriterException
 import net.matsudamper.sesamilock.BlePermissions
+import net.matsudamper.sesamilock.CommandFollowUpScheduler
 import net.matsudamper.sesamilock.LockRegistrySync
 import net.matsudamper.sesamilock.QrCodeEncoder
 import net.matsudamper.sesamilock.sesame.core.coordinator.CommandPhase
@@ -58,6 +59,7 @@ internal class HomeViewModel(
     private val blePermissions: BlePermissions,
     private val editLockSelection: EditLockSelection,
     private val widgetController: LockWidgetController,
+    private val commandFollowUpScheduler: CommandFollowUpScheduler,
     private val focusedLockId: LockId?,
 ) : ViewModel() {
     private val viewState = MutableStateFlow(
@@ -300,8 +302,7 @@ internal class HomeViewModel(
     private fun createCardListener(lock: RegisteredLock): HomeUiState.LockCardListener = object : HomeUiState.LockCardListener {
         override fun onLockLongPress() {
             clearMessage(lock.id)
-            val result = coordinator.requestLock(LockTarget(lock.id, lock.route))
-            if (result is StartResult.Rejected) showMessage(lock.id, LockTexts.rejected(result.reason))
+            onCommandRequested(lock.id, coordinator.requestLock(LockTarget(lock.id, lock.route)))
         }
 
         override fun onLockTap() {
@@ -310,8 +311,7 @@ internal class HomeViewModel(
 
         override fun onUnlockLongPress() {
             clearMessage(lock.id)
-            val result = coordinator.requestUnlock(LockTarget(lock.id, lock.route))
-            if (result is StartResult.Rejected) showMessage(lock.id, LockTexts.rejected(result.reason))
+            onCommandRequested(lock.id, coordinator.requestUnlock(LockTarget(lock.id, lock.route)))
         }
 
         override fun onUnlockTap() {
@@ -348,6 +348,13 @@ internal class HomeViewModel(
 
         override fun onAddWidgetClick() {
             widgetController.requestPin(lock.id.value)
+        }
+    }
+
+    private fun onCommandRequested(lockId: LockId, result: StartResult) {
+        when (result) {
+            is StartResult.Started -> commandFollowUpScheduler.schedule(lockId)
+            is StartResult.Rejected -> showMessage(lockId, LockTexts.rejected(result.reason))
         }
     }
 

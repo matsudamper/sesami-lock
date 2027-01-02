@@ -60,6 +60,7 @@ internal fun AppRoot(
                     blePermissions = blePermissions,
                     editLockSelection = graph.editLockSelection,
                     widgetController = graph.widgetController,
+                    commandFollowUpScheduler = graph.commandFollowUpScheduler,
                     focusedLockId = null,
                 )
             }

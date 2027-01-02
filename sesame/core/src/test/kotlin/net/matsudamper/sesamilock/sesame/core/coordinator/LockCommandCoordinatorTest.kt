@@ -413,4 +413,17 @@ class LockCommandCoordinatorTest {
         assertEquals(listOf(LockIntent.UNLOCK), fixture.ble.dispatched)
         assertEquals(CommandOutcome.Verified, fixture.completedOutcome())
     }
+
+    @Test
+    fun lastCompletionRemainsAfterDismiss() = runTest {
+        val fixture = fixture()
+        fixture.startedUnlock()
+        advanceTimeBy(30.seconds)
+        val completed = assertIs<CommandPhase.Completed>(fixture.coordinator.phase(lockId).value)
+
+        fixture.coordinator.dismissCompleted(lockId)
+
+        assertEquals(CommandPhase.Idle, fixture.coordinator.phase(lockId).value)
+        assertEquals(completed, fixture.coordinator.lastCompletion(lockId))
+    }
 }

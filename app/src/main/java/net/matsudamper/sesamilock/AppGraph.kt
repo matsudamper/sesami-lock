@@ -55,8 +55,9 @@ internal class AppGraph(application: Application) {
     val qrImageDecoder = QrImageDecoder(application.contentResolver)
     val editLockSelection = EditLockSelection()
     val nfcOpenAppTagWriter = NfcOpenAppTagWriter(application)
+    val commandFollowUpScheduler = CommandFollowUpScheduler(application)
     val widgetController = LockWidgetController(application, applicationScope)
-    private val widgetSync = LockWidgetSync(widgetController, repository, transports, coordinator)
+    val widgetSync = LockWidgetSync(widgetController, repository, transports, coordinator)
 
     fun start() {
         registrySync.start(applicationScope)
