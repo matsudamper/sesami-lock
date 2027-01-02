@@ -43,8 +43,14 @@ public class LockCommandCoordinator(
     private val guard = Any()
     private val activeRequests = mutableMapOf<LockId, ActiveRequest>()
     private val phases = mutableMapOf<LockId, MutableStateFlow<CommandPhase>>()
+    private val lastCompletions = mutableMapOf<LockId, CommandPhase.Completed>()
 
     public fun phase(lockId: LockId): StateFlow<CommandPhase> = synchronized(guard) { phaseFlow(lockId).asStateFlow() }
+
+    /**
+     * 最後に完了した操作の結果。[dismissCompleted] で画面の表示を消しても残る。
+     */
+    public fun lastCompletion(lockId: LockId): CommandPhase.Completed? = synchronized(guard) { lastCompletions[lockId] }
 
     public fun requestLock(target: LockTarget): StartResult = request(target, LockIntent.LOCK)
 
@@ -248,7 +254,7 @@ public class LockCommandCoordinator(
         synchronized(guard) {
             if (request.sent || activeRequests[request.target.lockId] !== request) return false
             activeRequests.remove(request.target.lockId)
-            phaseFlow(request.target.lockId).value = CommandPhase.Completed(request.requestId, request.intent, CommandOutcome.NotSent(reason, error))
+            complete(request, CommandOutcome.NotSent(reason, error))
         }
         request.job?.cancel()
         diagnostics.finish(request.requestId, "NOT_SENT:${reason.name}", error?.name)
@@ -260,7 +266,7 @@ public class LockCommandCoordinator(
             if (activeRequests[request.target.lockId] === request) {
                 activeRequests.remove(request.target.lockId)
             }
-            phaseFlow(request.target.lockId).value = CommandPhase.Completed(request.requestId, request.intent, outcome)
+            complete(request, outcome)
         }
         val error = when (outcome) {
             is CommandOutcome.NotSent -> outcome.error?.name
@@ -268,6 +274,12 @@ public class LockCommandCoordinator(
             CommandOutcome.Verified -> null
         }
         diagnostics.finish(request.requestId, outcome.diagnosticLabel(), error)
+    }
+
+    private fun complete(request: ActiveRequest, outcome: CommandOutcome) {
+        val completed = CommandPhase.Completed(request.requestId, request.intent, outcome)
+        lastCompletions[request.target.lockId] = completed
+        phaseFlow(request.target.lockId).value = completed
     }
 
     private fun updatePhaseIfActive(request: ActiveRequest, phase: CommandPhase) {

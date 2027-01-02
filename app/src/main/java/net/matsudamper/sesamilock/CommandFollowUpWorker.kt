@@ -30,18 +30,18 @@ internal class CommandFollowUpWorker(
     override suspend fun doWork(): Result {
         val lock = withTimeoutOrNull(REGISTRATION_TIMEOUT) { awaitRegisteredLock() } ?: return Result.success()
         val transport = graph.transports.getValue(lock.route)
-        when (val phase = graph.coordinator.phase(lock.id).first { it !is CommandPhase.InProgress }) {
-            is CommandPhase.Completed -> when (phase.outcome) {
+        graph.coordinator.phase(lock.id).first { it !is CommandPhase.InProgress }
+        val completion = graph.coordinator.lastCompletion(lock.id)
+        if (completion == null) {
+            transport.refreshState(lock.id)
+        } else {
+            when (completion.outcome) {
                 is CommandOutcome.SentButNotVerified -> withTimeoutOrNull(STATE_FOLLOW_UP_TIMEOUT) {
-                    refreshUntilExpected(transport, lock.id, phase.intent)
+                    refreshUntilUpdatedToExpected(transport, lock.id, completion.intent)
                 }
 
                 is CommandOutcome.NotSent, CommandOutcome.Verified -> Unit
             }
-
-            CommandPhase.Idle -> transport.refreshState(lock.id)
-
-            is CommandPhase.InProgress -> Unit
         }
         withTimeoutOrNull(WIDGET_APPLY_TIMEOUT) { graph.widgetSync.awaitLatestApplied() }
         return Result.success()
@@ -54,12 +54,20 @@ internal class CommandFollowUpWorker(
             .first()
     }
 
-    private suspend fun refreshUntilExpected(transport: LockTransport, lockId: LockId, intent: LockIntent) {
+    /**
+     * クラウドは古い状態を返し続けることがあるため、目標状態と一致していても世代が進むまでは取得を続ける。
+     */
+    private suspend fun refreshUntilUpdatedToExpected(transport: LockTransport, lockId: LockId, intent: LockIntent) {
         val snapshot = transport.snapshot(lockId)
-        while (snapshot.value.observation?.state !in intent.expectedStates) {
+        val initialGeneration = snapshot.value.connectionGeneration
+        do {
             delay(STATE_REFRESH_INTERVAL)
             transport.refreshState(lockId)
-        }
+            val observation = snapshot.value.observation
+            val updatedToExpected = observation != null &&
+                observation.connectionGeneration > initialGeneration &&
+                observation.state in intent.expectedStates
+        } while (!updatedToExpected)
     }
 
     companion object {
